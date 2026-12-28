@@ -1,0 +1,917 @@
+{
+  "apiVersion": "dashboard.grafana.app/v2",
+  "kind": "Dashboard",
+  "metadata": { "name": "fluent-bit" },
+  "spec": {
+    "title": "fluent-bit",
+    "description": "fluent-bit on every homelab host (jobs fluent-bit and static_fluent_bit): is it up, is it shipping to Elasticsearch, and where records stall. Legends use the plugin `name`: its Alias, or a sequence name like tail.0 on hosts built before the aliases.",
+    "tags": ["fluent-bit", "homelab"],
+    "editable": true,
+    "preload": false,
+    "cursorSync": "Crosshair",
+    "links": [],
+    "annotations": [],
+    "timeSettings": {
+      "timezone": "browser",
+      "from": "now-6h",
+      "to": "now",
+      "autoRefresh": "1m",
+      "autoRefreshIntervals": ["5s", "10s", "30s", "1m", "5m", "15m", "30m", "1h", "2h", "1d"],
+      "hideTimepicker": false,
+      "fiscalYearStartMonth": 0
+    },
+    "variables": [
+      {
+        "kind": "QueryVariable",
+        "spec": {
+          "name": "instance",
+          "label": "Instance",
+          "current": { "text": ["All"], "value": ["$__all"] },
+          "hide": "dontHide",
+          "refresh": "onTimeRangeChanged",
+          "skipUrlSync": false,
+          "definition": "label_values(up{job=~\"fluent-bit|static_fluent_bit\"}, instance)",
+          "query": {
+            "kind": "DataQuery",
+            "group": "prometheus",
+            "version": "v0",
+            "datasource": { "name": "eed6cm97gr280b" },
+            "spec": {
+              "qryType": 1,
+              "query": "label_values(up{job=~\"fluent-bit|static_fluent_bit\"}, instance)",
+              "refId": "PrometheusVariableQueryEditor-VariableQuery"
+            }
+          },
+          "regex": "",
+          "sort": "alphabeticalAsc",
+          "options": [],
+          "multi": true,
+          "includeAll": true,
+          "allValue": ".*",
+          "allowCustomValue": true
+        }
+      }
+    ],
+    "elements": {
+      "panel-1": {
+        "kind": "Panel",
+        "spec": {
+          "id": 1,
+          "title": "Up",
+          "description": "Prometheus scrape of :2020. Down = fluent-bit stopped, the host is down, or the VM was built before fluent-bit listened on :2020 (fixed on its next roll).",
+          "links": [],
+          "data": {
+            "kind": "QueryGroup",
+            "spec": {
+              "queries": [
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "refId": "A",
+                    "hidden": false,
+                    "query": {
+                      "kind": "DataQuery", "group": "prometheus", "version": "v0",
+                      "datasource": { "name": "eed6cm97gr280b" },
+                      "spec": { "expr": "up{job=~\"fluent-bit|static_fluent_bit\", instance=~\"$instance\"}", "legendFormat": "{{instance}}", "instant": true, "range": false }
+                    }
+                  }
+                }
+              ],
+              "transformations": [],
+              "queryOptions": {}
+            }
+          },
+          "vizConfig": {
+            "kind": "VizConfig",
+            "group": "stat",
+            "version": "",
+            "spec": {
+              "options": {
+                "colorMode": "background",
+                "graphMode": "none",
+                "justifyMode": "auto",
+                "orientation": "horizontal",
+                "textMode": "value_and_name",
+                "reduceOptions": { "calcs": ["lastNotNull"], "fields": "", "values": false }
+              },
+              "fieldConfig": {
+                "defaults": {
+                  "mappings": [
+                    { "type": "value", "options": { "0": { "text": "DOWN", "color": "red" }, "1": { "text": "UP", "color": "green" } } }
+                  ],
+                  "thresholds": { "mode": "absolute", "steps": [{ "color": "red", "value": null }, { "color": "green", "value": 1 }] }
+                },
+                "overrides": []
+              }
+            }
+          }
+        }
+      },
+      "panel-2": {
+        "kind": "Panel",
+        "spec": {
+          "id": 2,
+          "title": "Version",
+          "links": [],
+          "data": {
+            "kind": "QueryGroup",
+            "spec": {
+              "queries": [
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "refId": "A",
+                    "hidden": false,
+                    "query": {
+                      "kind": "DataQuery", "group": "prometheus", "version": "v0",
+                      "datasource": { "name": "eed6cm97gr280b" },
+                      "spec": { "expr": "fluentbit_build_info{instance=~\"$instance\"}", "legendFormat": "{{instance}}: {{version}}", "instant": true, "range": false }
+                    }
+                  }
+                }
+              ],
+              "transformations": [],
+              "queryOptions": {}
+            }
+          },
+          "vizConfig": {
+            "kind": "VizConfig",
+            "group": "stat",
+            "version": "",
+            "spec": {
+              "options": {
+                "colorMode": "none",
+                "graphMode": "none",
+                "justifyMode": "auto",
+                "orientation": "horizontal",
+                "textMode": "name",
+                "reduceOptions": { "calcs": ["lastNotNull"], "fields": "", "values": false }
+              },
+              "fieldConfig": { "defaults": { "color": { "mode": "fixed", "fixedColor": "text" } }, "overrides": [] }
+            }
+          }
+        }
+      },
+      "panel-3": {
+        "kind": "Panel",
+        "spec": {
+          "id": 3,
+          "title": "Restarts in time range",
+          "description": "How often fluent-bit's process start time changed in the selected range.",
+          "links": [],
+          "data": {
+            "kind": "QueryGroup",
+            "spec": {
+              "queries": [
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "refId": "A",
+                    "hidden": false,
+                    "query": {
+                      "kind": "DataQuery", "group": "prometheus", "version": "v0",
+                      "datasource": { "name": "eed6cm97gr280b" },
+                      "spec": { "expr": "changes(fluentbit_process_start_time_seconds{instance=~\"$instance\"}[$__range])", "legendFormat": "{{instance}}", "instant": true, "range": false }
+                    }
+                  }
+                }
+              ],
+              "transformations": [],
+              "queryOptions": {}
+            }
+          },
+          "vizConfig": {
+            "kind": "VizConfig",
+            "group": "stat",
+            "version": "",
+            "spec": {
+              "options": {
+                "colorMode": "value",
+                "graphMode": "none",
+                "justifyMode": "auto",
+                "orientation": "horizontal",
+                "textMode": "value_and_name",
+                "reduceOptions": { "calcs": ["lastNotNull"], "fields": "", "values": false }
+              },
+              "fieldConfig": {
+                "defaults": {
+                  "decimals": 0,
+                  "thresholds": { "mode": "absolute", "steps": [{ "color": "green", "value": null }, { "color": "orange", "value": 1 }] }
+                },
+                "overrides": []
+              }
+            }
+          }
+        }
+      },
+      "panel-4": {
+        "kind": "Panel",
+        "spec": {
+          "id": 4,
+          "title": "fluent-bit's own error and warn messages",
+          "description": "fluentbit_logger_logs_total (error, warn) per interval. The messages themselves: journalctl -u fluent-bit on the host.",
+          "links": [],
+          "data": {
+            "kind": "QueryGroup",
+            "spec": {
+              "queries": [
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "refId": "A",
+                    "hidden": false,
+                    "query": {
+                      "kind": "DataQuery", "group": "prometheus", "version": "v0",
+                      "datasource": { "name": "eed6cm97gr280b" },
+                      "spec": { "expr": "sum by (instance, message_type) (increase(fluentbit_logger_logs_total{instance=~\"$instance\", message_type=~\"error|warn\"}[$__rate_interval]))", "legendFormat": "{{instance}} {{message_type}}" }
+                    }
+                  }
+                }
+              ],
+              "transformations": [],
+              "queryOptions": {}
+            }
+          },
+          "vizConfig": {
+            "kind": "VizConfig",
+            "group": "timeseries",
+            "version": "",
+            "spec": {
+              "options": { "legend": { "displayMode": "table", "placement": "right", "calcs": ["sum"] }, "tooltip": { "mode": "multi", "sort": "desc" } },
+              "fieldConfig": {
+                "defaults": { "unit": "short", "min": 0, "custom": { "drawStyle": "bars", "fillOpacity": 80, "stacking": { "mode": "normal" } } },
+                "overrides": []
+              }
+            }
+          }
+        }
+      },
+      "panel-5": {
+        "kind": "Panel",
+        "spec": {
+          "id": 5,
+          "title": "Records sent / s",
+          "links": [],
+          "data": {
+            "kind": "QueryGroup",
+            "spec": {
+              "queries": [
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "refId": "A",
+                    "hidden": false,
+                    "query": {
+                      "kind": "DataQuery", "group": "prometheus", "version": "v0",
+                      "datasource": { "name": "eed6cm97gr280b" },
+                      "spec": { "expr": "sum by (instance, name) (rate(fluentbit_output_proc_records_total{instance=~\"$instance\"}[$__rate_interval]))", "legendFormat": "{{instance}} {{name}}" }
+                    }
+                  }
+                }
+              ],
+              "transformations": [],
+              "queryOptions": {}
+            }
+          },
+          "vizConfig": {
+            "kind": "VizConfig",
+            "group": "timeseries",
+            "version": "",
+            "spec": {
+              "options": { "legend": { "displayMode": "list", "placement": "bottom" }, "tooltip": { "mode": "multi", "sort": "desc" } },
+              "fieldConfig": { "defaults": { "unit": "short", "min": 0 }, "overrides": [] }
+            }
+          }
+        }
+      },
+      "panel-6": {
+        "kind": "Panel",
+        "spec": {
+          "id": 6,
+          "title": "Dropped records",
+          "description": "Records fluent-bit gave up on (retries exhausted, unrecoverable errors): logs that never reached Elasticsearch. Alert FluentBitDroppedRecords fires on any increase.",
+          "links": [],
+          "data": {
+            "kind": "QueryGroup",
+            "spec": {
+              "queries": [
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "refId": "A",
+                    "hidden": false,
+                    "query": {
+                      "kind": "DataQuery", "group": "prometheus", "version": "v0",
+                      "datasource": { "name": "eed6cm97gr280b" },
+                      "spec": { "expr": "sum by (instance, name) (increase(fluentbit_output_dropped_records_total{instance=~\"$instance\"}[$__rate_interval]))", "legendFormat": "{{instance}} {{name}}" }
+                    }
+                  }
+                }
+              ],
+              "transformations": [],
+              "queryOptions": {}
+            }
+          },
+          "vizConfig": {
+            "kind": "VizConfig",
+            "group": "timeseries",
+            "version": "",
+            "spec": {
+              "options": { "legend": { "displayMode": "list", "placement": "bottom" }, "tooltip": { "mode": "multi", "sort": "desc" } },
+              "fieldConfig": {
+                "defaults": {
+                  "unit": "short",
+                  "min": 0,
+                  "color": { "mode": "thresholds" },
+                  "thresholds": { "mode": "absolute", "steps": [{ "color": "green", "value": null }, { "color": "red", "value": 1 }] },
+                  "custom": { "drawStyle": "bars", "fillOpacity": 80 }
+                },
+                "overrides": []
+              }
+            }
+          }
+        }
+      },
+      "panel-7": {
+        "kind": "Panel",
+        "spec": {
+          "id": 7,
+          "title": "Errors / s",
+          "description": "Failed flushes (fluentbit_output_errors_total); each one is retried until retries run out.",
+          "links": [],
+          "data": {
+            "kind": "QueryGroup",
+            "spec": {
+              "queries": [
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "refId": "A",
+                    "hidden": false,
+                    "query": {
+                      "kind": "DataQuery", "group": "prometheus", "version": "v0",
+                      "datasource": { "name": "eed6cm97gr280b" },
+                      "spec": { "expr": "sum by (instance, name) (rate(fluentbit_output_errors_total{instance=~\"$instance\"}[$__rate_interval]))", "legendFormat": "{{instance}} {{name}}" }
+                    }
+                  }
+                }
+              ],
+              "transformations": [],
+              "queryOptions": {}
+            }
+          },
+          "vizConfig": {
+            "kind": "VizConfig",
+            "group": "timeseries",
+            "version": "",
+            "spec": {
+              "options": { "legend": { "displayMode": "list", "placement": "bottom" }, "tooltip": { "mode": "multi", "sort": "desc" } },
+              "fieldConfig": { "defaults": { "unit": "short", "min": 0 }, "overrides": [] }
+            }
+          }
+        }
+      },
+      "panel-8": {
+        "kind": "Panel",
+        "spec": {
+          "id": 8,
+          "title": "Retries / s",
+          "description": "retries = chunks scheduled for another try; failed = chunks that hit the retry limit and were dropped (their records count in Dropped records).",
+          "links": [],
+          "data": {
+            "kind": "QueryGroup",
+            "spec": {
+              "queries": [
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "refId": "A",
+                    "hidden": false,
+                    "query": {
+                      "kind": "DataQuery", "group": "prometheus", "version": "v0",
+                      "datasource": { "name": "eed6cm97gr280b" },
+                      "spec": { "expr": "sum by (instance, name) (rate(fluentbit_output_retries_total{instance=~\"$instance\"}[$__rate_interval]))", "legendFormat": "{{instance}} {{name}} retries" }
+                    }
+                  }
+                },
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "refId": "B",
+                    "hidden": false,
+                    "query": {
+                      "kind": "DataQuery", "group": "prometheus", "version": "v0",
+                      "datasource": { "name": "eed6cm97gr280b" },
+                      "spec": { "expr": "sum by (instance, name) (rate(fluentbit_output_retries_failed_total{instance=~\"$instance\"}[$__rate_interval]))", "legendFormat": "{{instance}} {{name}} failed" }
+                    }
+                  }
+                }
+              ],
+              "transformations": [],
+              "queryOptions": {}
+            }
+          },
+          "vizConfig": {
+            "kind": "VizConfig",
+            "group": "timeseries",
+            "version": "",
+            "spec": {
+              "options": { "legend": { "displayMode": "list", "placement": "bottom" }, "tooltip": { "mode": "multi", "sort": "desc" } },
+              "fieldConfig": { "defaults": { "unit": "short", "min": 0 }, "overrides": [] }
+            }
+          }
+        }
+      },
+      "panel-9": {
+        "kind": "Panel",
+        "spec": {
+          "id": 9,
+          "title": "Delivery latency p50 / p99",
+          "description": "fluentbit_output_latency_seconds: time from ingestion to a successful flush, summed over inputs.",
+          "links": [],
+          "data": {
+            "kind": "QueryGroup",
+            "spec": {
+              "queries": [
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "refId": "A",
+                    "hidden": false,
+                    "query": {
+                      "kind": "DataQuery", "group": "prometheus", "version": "v0",
+                      "datasource": { "name": "eed6cm97gr280b" },
+                      "spec": { "expr": "histogram_quantile(0.5, sum by (instance, output, le) (rate(fluentbit_output_latency_seconds_bucket{instance=~\"$instance\"}[$__rate_interval])))", "legendFormat": "{{instance}} {{output}} p50" }
+                    }
+                  }
+                },
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "refId": "B",
+                    "hidden": false,
+                    "query": {
+                      "kind": "DataQuery", "group": "prometheus", "version": "v0",
+                      "datasource": { "name": "eed6cm97gr280b" },
+                      "spec": { "expr": "histogram_quantile(0.99, sum by (instance, output, le) (rate(fluentbit_output_latency_seconds_bucket{instance=~\"$instance\"}[$__rate_interval])))", "legendFormat": "{{instance}} {{output}} p99" }
+                    }
+                  }
+                }
+              ],
+              "transformations": [],
+              "queryOptions": {}
+            }
+          },
+          "vizConfig": {
+            "kind": "VizConfig",
+            "group": "timeseries",
+            "version": "",
+            "spec": {
+              "options": { "legend": { "displayMode": "list", "placement": "bottom" }, "tooltip": { "mode": "multi", "sort": "desc" } },
+              "fieldConfig": { "defaults": { "unit": "s", "min": 0 }, "overrides": [] }
+            }
+          }
+        }
+      },
+      "panel-10": {
+        "kind": "Panel",
+        "spec": {
+          "id": 10,
+          "title": "Backpressure wait (average)",
+          "description": "fluentbit_output_backpressure_wait_seconds sum / count: how long flushes waited because the output was busy.",
+          "links": [],
+          "data": {
+            "kind": "QueryGroup",
+            "spec": {
+              "queries": [
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "refId": "A",
+                    "hidden": false,
+                    "query": {
+                      "kind": "DataQuery", "group": "prometheus", "version": "v0",
+                      "datasource": { "name": "eed6cm97gr280b" },
+                      "spec": { "expr": "sum by (instance, output) (rate(fluentbit_output_backpressure_wait_seconds_sum{instance=~\"$instance\"}[$__rate_interval])) / sum by (instance, output) (rate(fluentbit_output_backpressure_wait_seconds_count{instance=~\"$instance\"}[$__rate_interval]))", "legendFormat": "{{instance}} {{output}}" }
+                    }
+                  }
+                }
+              ],
+              "transformations": [],
+              "queryOptions": {}
+            }
+          },
+          "vizConfig": {
+            "kind": "VizConfig",
+            "group": "timeseries",
+            "version": "",
+            "spec": {
+              "options": { "legend": { "displayMode": "list", "placement": "bottom" }, "tooltip": { "mode": "multi", "sort": "desc" } },
+              "fieldConfig": { "defaults": { "unit": "s", "min": 0 }, "overrides": [] }
+            }
+          }
+        }
+      },
+      "panel-11": {
+        "kind": "Panel",
+        "spec": {
+          "id": 11,
+          "title": "Connections to Elasticsearch",
+          "links": [],
+          "data": {
+            "kind": "QueryGroup",
+            "spec": {
+              "queries": [
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "refId": "A",
+                    "hidden": false,
+                    "query": {
+                      "kind": "DataQuery", "group": "prometheus", "version": "v0",
+                      "datasource": { "name": "eed6cm97gr280b" },
+                      "spec": { "expr": "sum by (instance, name) (fluentbit_output_upstream_busy_connections{instance=~\"$instance\"})", "legendFormat": "{{instance}} {{name}} busy" }
+                    }
+                  }
+                },
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "refId": "B",
+                    "hidden": false,
+                    "query": {
+                      "kind": "DataQuery", "group": "prometheus", "version": "v0",
+                      "datasource": { "name": "eed6cm97gr280b" },
+                      "spec": { "expr": "sum by (instance, name) (fluentbit_output_upstream_total_connections{instance=~\"$instance\"})", "legendFormat": "{{instance}} {{name}} total" }
+                    }
+                  }
+                }
+              ],
+              "transformations": [],
+              "queryOptions": {}
+            }
+          },
+          "vizConfig": {
+            "kind": "VizConfig",
+            "group": "timeseries",
+            "version": "",
+            "spec": {
+              "options": { "legend": { "displayMode": "table", "placement": "right", "calcs": ["lastNotNull", "max"] }, "tooltip": { "mode": "multi", "sort": "desc" } },
+              "fieldConfig": { "defaults": { "unit": "short", "min": 0, "decimals": 0 }, "overrides": [] }
+            }
+          }
+        }
+      },
+      "panel-12": {
+        "kind": "Panel",
+        "spec": {
+          "id": 12,
+          "title": "Records in / s",
+          "links": [],
+          "data": {
+            "kind": "QueryGroup",
+            "spec": {
+              "queries": [
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "refId": "A",
+                    "hidden": false,
+                    "query": {
+                      "kind": "DataQuery", "group": "prometheus", "version": "v0",
+                      "datasource": { "name": "eed6cm97gr280b" },
+                      "spec": { "expr": "sum by (instance, name) (rate(fluentbit_input_records_total{instance=~\"$instance\"}[$__rate_interval]))", "legendFormat": "{{instance}} {{name}}" }
+                    }
+                  }
+                }
+              ],
+              "transformations": [],
+              "queryOptions": {}
+            }
+          },
+          "vizConfig": {
+            "kind": "VizConfig",
+            "group": "timeseries",
+            "version": "",
+            "spec": {
+              "options": { "legend": { "displayMode": "table", "placement": "right", "calcs": ["mean", "max"] }, "tooltip": { "mode": "multi", "sort": "desc" } },
+              "fieldConfig": { "defaults": { "unit": "short", "min": 0 }, "overrides": [] }
+            }
+          }
+        }
+      },
+      "panel-13": {
+        "kind": "Panel",
+        "spec": {
+          "id": 13,
+          "title": "Bytes in / s",
+          "links": [],
+          "data": {
+            "kind": "QueryGroup",
+            "spec": {
+              "queries": [
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "refId": "A",
+                    "hidden": false,
+                    "query": {
+                      "kind": "DataQuery", "group": "prometheus", "version": "v0",
+                      "datasource": { "name": "eed6cm97gr280b" },
+                      "spec": { "expr": "sum by (instance, name) (rate(fluentbit_input_bytes_total{instance=~\"$instance\"}[$__rate_interval]))", "legendFormat": "{{instance}} {{name}}" }
+                    }
+                  }
+                }
+              ],
+              "transformations": [],
+              "queryOptions": {}
+            }
+          },
+          "vizConfig": {
+            "kind": "VizConfig",
+            "group": "timeseries",
+            "version": "",
+            "spec": {
+              "options": { "legend": { "displayMode": "table", "placement": "right", "calcs": ["mean", "max"] }, "tooltip": { "mode": "multi", "sort": "desc" } },
+              "fieldConfig": { "defaults": { "unit": "Bps", "min": 0 }, "overrides": [] }
+            }
+          }
+        }
+      },
+      "panel-14": {
+        "kind": "Panel",
+        "spec": {
+          "id": 14,
+          "title": "Ingestion paused",
+          "description": "1 = the input stopped reading (mem_buf_limit or storage limit reached), usually because the output cannot keep up.",
+          "links": [],
+          "data": {
+            "kind": "QueryGroup",
+            "spec": {
+              "queries": [
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "refId": "A",
+                    "hidden": false,
+                    "query": {
+                      "kind": "DataQuery", "group": "prometheus", "version": "v0",
+                      "datasource": { "name": "eed6cm97gr280b" },
+                      "spec": { "expr": "max by (instance, name) (fluentbit_input_ingestion_paused{instance=~\"$instance\"})", "legendFormat": "{{instance}} {{name}}" }
+                    }
+                  }
+                }
+              ],
+              "transformations": [],
+              "queryOptions": {}
+            }
+          },
+          "vizConfig": {
+            "kind": "VizConfig",
+            "group": "timeseries",
+            "version": "",
+            "spec": {
+              "options": { "legend": { "displayMode": "list", "placement": "bottom" }, "tooltip": { "mode": "multi", "sort": "desc" } },
+              "fieldConfig": { "defaults": { "unit": "short", "min": 0, "max": 1, "decimals": 0, "custom": { "lineInterpolation": "stepAfter" } }, "overrides": [] }
+            }
+          }
+        }
+      },
+      "panel-15": {
+        "kind": "Panel",
+        "spec": {
+          "id": 15,
+          "title": "Storage over limit",
+          "description": "1 = the input's buffered chunks are over its limit.",
+          "links": [],
+          "data": {
+            "kind": "QueryGroup",
+            "spec": {
+              "queries": [
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "refId": "A",
+                    "hidden": false,
+                    "query": {
+                      "kind": "DataQuery", "group": "prometheus", "version": "v0",
+                      "datasource": { "name": "eed6cm97gr280b" },
+                      "spec": { "expr": "max by (instance, name) (fluentbit_input_storage_overlimit{instance=~\"$instance\"})", "legendFormat": "{{instance}} {{name}}" }
+                    }
+                  }
+                }
+              ],
+              "transformations": [],
+              "queryOptions": {}
+            }
+          },
+          "vizConfig": {
+            "kind": "VizConfig",
+            "group": "timeseries",
+            "version": "",
+            "spec": {
+              "options": { "legend": { "displayMode": "list", "placement": "bottom" }, "tooltip": { "mode": "multi", "sort": "desc" } },
+              "fieldConfig": { "defaults": { "unit": "short", "min": 0, "max": 1, "decimals": 0, "custom": { "lineInterpolation": "stepAfter" } }, "overrides": [] }
+            }
+          }
+        }
+      },
+      "panel-16": {
+        "kind": "Panel",
+        "spec": {
+          "id": 16,
+          "title": "Buffered in memory",
+          "links": [],
+          "data": {
+            "kind": "QueryGroup",
+            "spec": {
+              "queries": [
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "refId": "A",
+                    "hidden": false,
+                    "query": {
+                      "kind": "DataQuery", "group": "prometheus", "version": "v0",
+                      "datasource": { "name": "eed6cm97gr280b" },
+                      "spec": { "expr": "sum by (instance, name) (fluentbit_input_storage_memory_bytes{instance=~\"$instance\"})", "legendFormat": "{{instance}} {{name}}" }
+                    }
+                  }
+                }
+              ],
+              "transformations": [],
+              "queryOptions": {}
+            }
+          },
+          "vizConfig": {
+            "kind": "VizConfig",
+            "group": "timeseries",
+            "version": "",
+            "spec": {
+              "options": { "legend": { "displayMode": "list", "placement": "bottom" }, "tooltip": { "mode": "multi", "sort": "desc" } },
+              "fieldConfig": { "defaults": { "unit": "bytes", "min": 0 }, "overrides": [] }
+            }
+          }
+        }
+      },
+      "panel-17": {
+        "kind": "Panel",
+        "spec": {
+          "id": 17,
+          "title": "Records dropped by filters / s",
+          "description": "On purpose (e.g. grep or lua filters that discard records), not lost logs.",
+          "links": [],
+          "data": {
+            "kind": "QueryGroup",
+            "spec": {
+              "queries": [
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "refId": "A",
+                    "hidden": false,
+                    "query": {
+                      "kind": "DataQuery", "group": "prometheus", "version": "v0",
+                      "datasource": { "name": "eed6cm97gr280b" },
+                      "spec": { "expr": "sum by (instance, name) (rate(fluentbit_filter_drop_records_total{instance=~\"$instance\"}[$__rate_interval]))", "legendFormat": "{{instance}} {{name}}" }
+                    }
+                  }
+                }
+              ],
+              "transformations": [],
+              "queryOptions": {}
+            }
+          },
+          "vizConfig": {
+            "kind": "VizConfig",
+            "group": "timeseries",
+            "version": "",
+            "spec": {
+              "options": { "legend": { "displayMode": "list", "placement": "bottom" }, "tooltip": { "mode": "multi", "sort": "desc" } },
+              "fieldConfig": { "defaults": { "unit": "short", "min": 0 }, "overrides": [] }
+            }
+          }
+        }
+      },
+      "panel-18": {
+        "kind": "Panel",
+        "spec": {
+          "id": 18,
+          "title": "Records added by filters / s",
+          "links": [],
+          "data": {
+            "kind": "QueryGroup",
+            "spec": {
+              "queries": [
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "refId": "A",
+                    "hidden": false,
+                    "query": {
+                      "kind": "DataQuery", "group": "prometheus", "version": "v0",
+                      "datasource": { "name": "eed6cm97gr280b" },
+                      "spec": { "expr": "sum by (instance, name) (rate(fluentbit_filter_add_records_total{instance=~\"$instance\"}[$__rate_interval]))", "legendFormat": "{{instance}} {{name}}" }
+                    }
+                  }
+                }
+              ],
+              "transformations": [],
+              "queryOptions": {}
+            }
+          },
+          "vizConfig": {
+            "kind": "VizConfig",
+            "group": "timeseries",
+            "version": "",
+            "spec": {
+              "options": { "legend": { "displayMode": "list", "placement": "bottom" }, "tooltip": { "mode": "multi", "sort": "desc" } },
+              "fieldConfig": { "defaults": { "unit": "short", "min": 0 }, "overrides": [] }
+            }
+          }
+        }
+      }
+    },
+    "layout": {
+      "kind": "RowsLayout",
+      "spec": {
+        "rows": [
+          {
+            "kind": "RowsLayoutRow",
+            "spec": {
+              "title": "Health and own logs",
+              "collapse": false,
+              "layout": {
+                "kind": "GridLayout",
+                "spec": {
+                  "items": [
+                    { "kind": "GridLayoutItem", "spec": { "x": 0, "y": 0, "width": 8, "height": 6, "element": { "kind": "ElementReference", "name": "panel-1" } } },
+                    { "kind": "GridLayoutItem", "spec": { "x": 8, "y": 0, "width": 8, "height": 6, "element": { "kind": "ElementReference", "name": "panel-2" } } },
+                    { "kind": "GridLayoutItem", "spec": { "x": 16, "y": 0, "width": 8, "height": 6, "element": { "kind": "ElementReference", "name": "panel-3" } } },
+                    { "kind": "GridLayoutItem", "spec": { "x": 0, "y": 6, "width": 24, "height": 8, "element": { "kind": "ElementReference", "name": "panel-4" } } }
+                  ]
+                }
+              }
+            }
+          },
+          {
+            "kind": "RowsLayoutRow",
+            "spec": {
+              "title": "Output to Elasticsearch",
+              "collapse": false,
+              "layout": {
+                "kind": "GridLayout",
+                "spec": {
+                  "items": [
+                    { "kind": "GridLayoutItem", "spec": { "x": 0, "y": 0, "width": 8, "height": 8, "element": { "kind": "ElementReference", "name": "panel-5" } } },
+                    { "kind": "GridLayoutItem", "spec": { "x": 8, "y": 0, "width": 8, "height": 8, "element": { "kind": "ElementReference", "name": "panel-6" } } },
+                    { "kind": "GridLayoutItem", "spec": { "x": 16, "y": 0, "width": 8, "height": 8, "element": { "kind": "ElementReference", "name": "panel-7" } } },
+                    { "kind": "GridLayoutItem", "spec": { "x": 0, "y": 8, "width": 8, "height": 8, "element": { "kind": "ElementReference", "name": "panel-8" } } },
+                    { "kind": "GridLayoutItem", "spec": { "x": 8, "y": 8, "width": 8, "height": 8, "element": { "kind": "ElementReference", "name": "panel-9" } } },
+                    { "kind": "GridLayoutItem", "spec": { "x": 16, "y": 8, "width": 8, "height": 8, "element": { "kind": "ElementReference", "name": "panel-10" } } },
+                    { "kind": "GridLayoutItem", "spec": { "x": 0, "y": 16, "width": 24, "height": 8, "element": { "kind": "ElementReference", "name": "panel-11" } } }
+                  ]
+                }
+              }
+            }
+          },
+          {
+            "kind": "RowsLayoutRow",
+            "spec": {
+              "title": "Inputs",
+              "collapse": false,
+              "layout": {
+                "kind": "GridLayout",
+                "spec": {
+                  "items": [
+                    { "kind": "GridLayoutItem", "spec": { "x": 0, "y": 0, "width": 12, "height": 8, "element": { "kind": "ElementReference", "name": "panel-12" } } },
+                    { "kind": "GridLayoutItem", "spec": { "x": 12, "y": 0, "width": 12, "height": 8, "element": { "kind": "ElementReference", "name": "panel-13" } } },
+                    { "kind": "GridLayoutItem", "spec": { "x": 0, "y": 8, "width": 8, "height": 8, "element": { "kind": "ElementReference", "name": "panel-14" } } },
+                    { "kind": "GridLayoutItem", "spec": { "x": 8, "y": 8, "width": 8, "height": 8, "element": { "kind": "ElementReference", "name": "panel-15" } } },
+                    { "kind": "GridLayoutItem", "spec": { "x": 16, "y": 8, "width": 8, "height": 8, "element": { "kind": "ElementReference", "name": "panel-16" } } }
+                  ]
+                }
+              }
+            }
+          },
+          {
+            "kind": "RowsLayoutRow",
+            "spec": {
+              "title": "Filters",
+              "collapse": false,
+              "layout": {
+                "kind": "GridLayout",
+                "spec": {
+                  "items": [
+                    { "kind": "GridLayoutItem", "spec": { "x": 0, "y": 0, "width": 12, "height": 8, "element": { "kind": "ElementReference", "name": "panel-17" } } },
+                    { "kind": "GridLayoutItem", "spec": { "x": 12, "y": 0, "width": 12, "height": 8, "element": { "kind": "ElementReference", "name": "panel-18" } } }
+                  ]
+                }
+              }
+            }
+          }
+        ]
+      }
+    }
+  }
+}
