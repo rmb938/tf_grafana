@@ -1,0 +1,47 @@
+name: Terraform Plan
+
+on:
+  - pull_request
+
+jobs:
+  plan:
+    permissions:
+      contents: read
+      id-token: write
+
+    name: Terraform Plan
+    runs-on: ubuntu-latest
+    env:
+      # Viewer service account token (repo secret): PR plans can read Grafana, not change it.
+      GRAFANA_AUTH: ${{ secrets.GRAFANA_PLAN_TOKEN }}
+    steps:
+      # Actions are pinned to commit SHAs (comment = the tag it was on) so a moved tag can't run new
+      # code with this job's secrets.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Auth GCP
+        uses: 'google-github-actions/auth@9f7340860df7cdfaba9f643d21e26ff0024a5e77' # v3.1.0
+        with:
+          workload_identity_provider: 'projects/455628669441/locations/global/workloadIdentityPools/github-actions/providers/gha-tf-grafana'
+
+      - uses: hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e # v4.0.1
+        with:
+          terraform_version: "1.17.3"
+
+      - name: Terraform fmt
+        id: fmt
+        run: terraform fmt -check -diff
+
+      # -lockfile=readonly: providers must match the committed .terraform.lock.hcl hashes.
+      - name: Terraform Init
+        id: init
+        run: terraform init -lockfile=readonly
+
+      - name: Terraform Validate
+        run: terraform validate
+
+      - name: Terraform Plan
+        # -lock=false: only the `apply` environment may write to the GCS state bucket, so PR plans
+        # can't take the state lock. Reading without it is safe: GCS writes are atomic, and the main
+        # apply plans again under the lock.
+        run: terraform plan -lock=false -out tfplan
