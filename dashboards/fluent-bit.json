@@ -343,16 +343,7 @@
             "version": "",
             "spec": {
               "options": { "legend": { "displayMode": "list", "placement": "bottom" }, "tooltip": { "mode": "multi", "sort": "desc" } },
-              "fieldConfig": {
-                "defaults": {
-                  "unit": "short",
-                  "min": 0,
-                  "color": { "mode": "thresholds" },
-                  "thresholds": { "mode": "absolute", "steps": [{ "color": "green", "value": null }, { "color": "red", "value": 1 }] },
-                  "custom": { "drawStyle": "bars", "fillOpacity": 80 }
-                },
-                "overrides": []
-              }
+              "fieldConfig": { "defaults": { "unit": "short", "min": 0 }, "overrides": [] }
             }
           }
         }
